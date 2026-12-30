@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IoT- and AI-Enabled Multi-Tier Industrial Gas Leak Detection and Automated Community Emergency Alert System</title>
+    <meta name="description"
+        content="IoT- and AI-Enabled Multi-Tier Industrial Gas Leak Detection and Automated Community Emergency Alert System Dashboard.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="style.css?v=2">
+    <style>
+        /* TAB VISIBILITY — critical override to prevent all tabs showing */
+        .tab-pane { display: none !important; }
+        .tab-pane.active { display: flex !important; flex-direction: column; gap: 16px; }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <header class="top-navbar">
+            <div class="navbar-top-row">
+                <div class="brand">
+                    <div class="brand-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                    <div class="brand-text">
+                        <h2>AI-IoT Guardian</h2>
+                        <span>Multi-Tier Industrial Gas Leak Detection &amp; Community Alert</span>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <div class="status-indicator-badge" id="system-status-badge" title="Flask Backend Connection Status">
+                        <span class="pulse-dot warning" id="status-dot"></span>
+                        <span id="status-text">SERVER CONNECTING...</span>
+                    </div>
+                    <div class="status-indicator-badge" id="esp32-status-badge" title="ESP32 IoT Hardware Transmitter Status">
+                        <span class="pulse-dot offline" id="esp32-status-dot"></span>
+                        <span id="esp32-status-text">ESP32: WAITING...</span>
+                    </div>
+                    <div class="last-updated-box">
+                        <i class="fa-regular fa-clock"></i>
+                        <span class="label">Live:</span>
+                        <span class="timestamp" id="last-update-time">--:--:--</span>
+                    </div>
+                    <button class="btn btn-scan" id="start-scan-btn" onclick="triggerManualScan()" title="Trigger immediate real-time sensor scan">
+                        <i class="fa-solid fa-radar" id="scan-btn-icon"></i> <span id="scan-btn-text">Start Scan</span>
+                    </button>
+                    <button class="btn btn-demo" id="demo-mode-btn" onclick="toggleDemoMode()">
+                        <i class="fa-solid fa-tower-broadcast"></i> <span id="demo-btn-text">Live HTTP</span>
+                    </button>
+                </div>
+            </div>
+            <nav class="nav-menu horizontal-nav">
+                <a href="#dashboard" class="nav-link active" data-tab="dashboard"><i
+                        class="fa-solid fa-gauge-high"></i><span>Dashboard</span></a>
+                <a href="#live-monitoring" class="nav-link" data-tab="live-monitoring"><i
+                        class="fa-solid fa-chart-line"></i><span>Live Monitoring</span></a>
+                <a href="#sensor-gauges" class="nav-link" data-tab="sensor-gauges"><i
+                        class="fa-solid fa-tachometer-alt"></i><span>Sensor Gauges</span></a>
+                <a href="#ai-risk" class="nav-link" data-tab="ai-risk"><i class="fa-solid fa-brain"></i><span>AI Risk
+                        Analysis</span></a>
+                <a href="#gas-monitoring" class="nav-link" data-tab="gas-monitoring"><i
+                        class="fa-solid fa-wind"></i><span>Gas Monitoring</span></a>
+                <a href="#emergency-services" class="nav-link" data-tab="emergency-services"><i
+                        class="fa-solid fa-truck-medical"></i><span>Emergency Services</span></a>
+                <a href="#alert-history" class="nav-link" data-tab="alert-history"><i
+                        class="fa-solid fa-clock-rotate-left"></i><span>Alert History</span></a>
+                <a href="#settings" class="nav-link" data-tab="settings"><i
+                        class="fa-solid fa-sliders"></i><span>Settings</span></a>
+            </nav>
+        </header>
+
+        <main class="main-content">
+            <div class="page-title-strip">
+                <h1 id="main-title">IOT- AND AI-ENABLED MULTI-TIER INDUSTRIAL GAS LEAK DETECTION AND AUTOMATED COMMUNITY EMERGENCY ALERT SYSTEM</h1>
+                <p class="subtitle">Real-Time Environmental Monitoring &amp; AI-Based Risk Classification</p>
+            </div>
+
+            <!-- TAB 1: DASHBOARD -->
+            <div class="tab-pane active" id="pane-dashboard">
+                <div class="simulation-bar" id="sim-controls-bar" style="display: none;">
+                    <div class="sim-title"><i class="fa-solid fa-tower-broadcast"></i><span>Live Sensor Telemetry
+                            Stream</span></div>
+                    <div class="telemetry-readings">
+                        <div class="telemetry-item"><span>MQ2:</span> <strong id="sim-mq2-val">220</strong></div>
+                        <div class="telemetry-item"><span>MQ135:</span> <strong id="sim-mq135-val">180</strong></div>
+                        <div class="telemetry-item"><span>Temp:</span> <strong id="sim-temp-val">26.5</strong>°C</div>
+                        <div class="telemetry-item"><span>Humidity:</span> <strong id="sim-hum-val">52</strong>%</div>
+
+                    </div>
+                </div>
+
+                <div class="sensor-cards-grid">
+                    <div class="sensor-card" id="card-mq2">
+                        <div class="card-top">
+                            <div class="sensor-meta"><span class="sensor-title">MQ2 GAS SENSOR</span><span
+                                    class="sensor-pin">GPIO34 (Analog)</span></div>
+                            <div class="sensor-icon icon-gas"><i class="fa-solid fa-smog"></i></div>
+                        </div>
+                        <div class="sensor-body">
+                            <div class="value-display"><span class="value" id="val-mq2">220</span><span
+                                    class="unit">ADC</span></div>
+                            <div class="sensor-status status-normal" id="status-mq2"><i
+                                    class="fa-solid fa-circle-check"></i> NORMAL</div>
+                        </div>
+                        <div class="sparkline-container"><canvas id="spark-mq2" height="45"></canvas></div>
+                    </div>
+                    <div class="sensor-card" id="card-mq135">
+                        <div class="card-top">
+                            <div class="sensor-meta"><span class="sensor-title">MQ135 AIR QUALITY</span><span
+                                    class="sensor-pin">GPIO35 (Analog)</span></div>
+                            <div class="sensor-icon icon-air"><i class="fa-solid fa-wind"></i></div>
+                        </div>
+                        <div class="sensor-body">
+                            <div class="value-display"><span class="value" id="val-mq135">180</span><span
+                                    class="unit">ADC</span></div>
+                            <div class="sensor-status status-normal" id="status-mq135"><i
+                                    class="fa-solid fa-circle-check"></i> SAFE AIR</div>
+                        </div>
+                        <div class="sparkline-container"><canvas id="spark-mq135" height="45"></canvas></div>
+                    </div>
+                    <div class="sensor-card" id="card-temp">
+                        <div class="card-top">
+                            <div class="sensor-meta"><span class="sensor-title">TEMPERATURE</span><span
+                                    class="sensor-pin">GPIO4 (DHT11)</span></div>
+                            <div class="sensor-icon icon-temp"><i class="fa-solid fa-temperature-half"></i></div>
+                        </div>
+                        <div class="sensor-body">
+                            <div class="value-display"><span class="value" id="val-temp">26.5</span><span
+                                    class="unit">°C</span></div>
+                            <div class="sensor-trend" id="trend-temp"><i class="fa-solid fa-arrow-right"></i> Stable
+                            </div>
+                        </div>
+                        <div class="sparkline-container"><canvas id="spark-temp" height="45"></canvas></div>
+                    </div>
+                    <div class="sensor-card highlight-card" id="card-hum">
+                        <div class="card-top">
+                            <div class="sensor-meta"><span class="sensor-title">HUMIDITY</span><span
+                                    class="sensor-pin">GPIO4 (DHT11)</span></div>
+                            <div class="sensor-icon icon-hum"><i class="fa-solid fa-droplet"></i></div>
+                        </div>
+                        <div class="sensor-body">
+                            <div class="value-display"><span class="value" id="val-hum">52</span><span class="unit">%
+                                    RH</span></div>
+                            <div class="sensor-trend" id="trend-hum"><i class="fa-solid fa-arrow-right"></i> Stable (0%)
+                            </div>
+                        </div>
+                        <div class="sparkline-container"><canvas id="spark-hum" height="45"></canvas></div>
+                    </div>
+                    </div>
+
+
+
+                <div class="middle-grid">
+                    <div class="section-card ai-classification-card" id="ai-risk-section">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-brain"></i> AI RISK CLASSIFICATION</h3>
+                            <span class="badge badge-tech">Random Forest ML</span>
+                        </div>
+                        <div class="ai-risk-body">
+                            <div class="risk-badge-large normal" id="main-risk-badge">
+                                <div class="risk-indicator-dot" id="risk-dot"></div>
+                                <span class="risk-title" id="main-risk-level">NORMAL</span>
+                            </div>
+                            <div class="confidence-meter-container">
+                                <div class="meter-label"><span>AI Confidence</span><strong
+                                        id="ai-confidence-val">98%</strong></div>
+                                <div class="meter-bar-bg">
+                                    <div class="meter-bar-fill normal" id="confidence-fill" style="width:98%"></div>
+                                </div>
+                            </div>
+                            <div class="ai-reason-box">
+                                <div class="reason-header"><i class="fa-solid fa-circle-info"></i> Risk Reason:</div>
+                                <p class="reason-text" id="ai-reason-text">All sensor parameters within safe baseline
+                                    limits.</p>
+                            </div>
+                            <div class="ai-factors-box">
+                                <ul id="ai-factors-list"></ul>
+                            </div>
+                            <div class="ai-recommendation-box">
+                                <strong>Recommendation:</strong>
+                                <p id="ai-rec-text">System NORMAL. Continue automated sampling every 2 seconds.</p>
+                            </div>
+                            <div class="hardware-leds-strip">
+                                <div class="led-indicator active" id="led-green">
+                                    <span class="led-bulb green"></span>
+                                    <span class="led-label">Green LED<br><small>Normal</small></span>
+                                </div>
+                                <div class="led-indicator" id="led-yellow">
+                                    <span class="led-bulb yellow"></span>
+                                    <span class="led-label">Yellow LED<br><small>Warning</small></span>
+                                </div>
+                                <div class="led-indicator" id="led-red">
+                                    <span class="led-bulb red"></span>
+                                    <span class="led-label">Red LED<br><small>Critical</small></span>
+                                </div>
+                                <div class="led-indicator" id="buzzer-state">
+                                    <span class="buzzer-icon"><i class="fa-solid fa-volume-low"></i></span>
+                                    <span class="led-label">Buzzer<br><small
+                                            id="buzzer-status-text">SILENT</small></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="section-card live-graph-card">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-chart-line"></i> REAL-TIME SENSOR STREAM</h3>
+                            <div class="chart-controls">
+                                <div class="filter-group">
+                                    <button class="filter-btn active" onclick="setGraphTimeframe('1h')">1H</button>
+                                    <button class="filter-btn" onclick="setGraphTimeframe('6h')">6H</button>
+                                    <button class="filter-btn" onclick="setGraphTimeframe('24h')">24H</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="main-chart-wrap"><canvas id="chart-realtime-sensors" height="240"></canvas></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: LIVE MONITORING -->
+            <div class="tab-pane" id="pane-live-monitoring">
+                <div class="section-card">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-chart-line"></i> Comprehensive Live Sensor Stream</h3>
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <button class="btn btn-scan-sm" onclick="triggerManualScan()" title="Run instant diagnostic scan">
+                                <i class="fa-solid fa-radar"></i> <span>Start Scan</span>
+                            </button>
+                            <span class="badge badge-tech">Real-Time</span>
+                        </div>
+                    </div>
+                    <div class="result-output-row">
+                        <span class="ro-item"><i class="fa-solid fa-smog"></i> MQ2: <strong
+                                id="ro-live-mq2">220</strong></span>
+                        <span class="ro-item"><i class="fa-solid fa-wind"></i> MQ135: <strong
+                                id="ro-live-mq135">180</strong></span>
+                        <span class="ro-item"><i class="fa-solid fa-temperature-half"></i> Temp: <strong
+                                id="ro-live-temp">26.5°C</strong></span>
+                        <span class="ro-item"><i class="fa-solid fa-droplet"></i> Humidity: <strong
+                                id="ro-live-hum">52%</strong></span>
+
+                        <span class="ro-item"><i class="fa-solid fa-satellite-dish"></i> Sampling: <strong>2
+                                sec</strong></span>
+                    </div>
+                    <div class="main-chart-wrap" style="height:420px;"><canvas id="chart-live-full"
+                            height="380"></canvas></div>
+                </div>
+            </div>
+
+            <!-- TAB 3: SENSOR GAUGES -->
+            <div class="tab-pane" id="pane-sensor-gauges">
+                <div class="section-card">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-tachometer-alt"></i> Live Sensor Gauge Instruments</h3>
+                        <span class="badge badge-info">Professional Readouts</span>
+                    </div>
+                    <div class="result-output-row">
+                        <span class="ro-item"><i class="fa-solid fa-smog text-success"></i> MQ2: <strong
+                                id="ro-gauge-mq2">220</strong> ADC</span>
+                        <span class="ro-item"><i class="fa-solid fa-wind text-success"></i> MQ135: <strong
+                                id="ro-gauge-mq135">180</strong> ADC</span>
+                        <span class="ro-item"><i class="fa-solid fa-temperature-half"></i> Temp: <strong
+                                id="ro-gauge-temp">26.5°C</strong></span>
+                        <span class="ro-item"><i class="fa-solid fa-droplet"></i> Humidity: <strong
+                                id="ro-gauge-hum">52%</strong></span>
+                        <span class="ro-item"><i class="fa-solid fa-brain text-primary"></i> Risk: <strong
+                                id="ro-gauge-risk">NORMAL</strong></span>
+                    </div>
+                    <div class="sensor-gauge-grid">
+                        <!-- MQ2 Gauge -->
+                        <div class="gauge-module">
+                            <div class="gauge-label"><i class="fa-solid fa-smog"></i> MQ2 GAS SENSOR</div>
+                            <div class="gauge-wrap">
+                                <svg viewBox="0 0 120 120" class="arc-gauge">
+                                    <path d="M15,70 A55,55 0 0,1 105,70" fill="none" stroke="#e2e8f0" stroke-width="10"
+                                        stroke-linecap="round" />
+                                    <path id="gauge-arc-mq2" d="M15,70 A55,55 0 0,1 105,70" fill="none"
+                                        stroke="url(#grad-mq2)" stroke-width="10" stroke-linecap="round"
+                                        stroke-dasharray="172.8" stroke-dashoffset="95" />
+                                    <defs>
+                                        <linearGradient id="grad-mq2" x1="0%" y1="0%" x2="100%" y2="0%">
+                                            <stop offset="0%" style="stop-color:#22c55e" />
+                                            <stop offset="60%" style="stop-color:#f59e0b" />
+                                            <stop offset="100%" style="stop-color:#ef4444" />
+                                        </linearGradient>
+                                    </defs>
+                                </svg>
+                                <div class="gauge-center-val"><span id="gauge-val-mq2" class="g-val">220</span><span
+                                        class="g-unit">ADC</span></div>
+                            </div>
+                            <div class="gauge-status-bar">
+                                <span class="g-range-label">0</span>
+                                <div class="g-range-track">
+                                    <div class="g-range-fill" id="gauge-fill-mq2" style="width:55%"></div>
+                                </div>
+                                <span class="g-range-label">3000</span>
+                            </div>
+                            <div class="gauge-meta"><span id="gauge-status-mq2" class="gm-badge safe">NORMAL</span>
+                            </div>
+                        </div>
+                        <!-- MQ135 Gauge -->
+                        <div class="gauge-module">
+                            <div class="gauge-label"><i class="fa-solid fa-wind"></i> MQ135 AIR QUALITY</div>
+                            <div class="gauge-wrap">
+                                <svg viewBox="0 0 120 120" class="arc-gauge">
+                                    <path d="M15,70 A55,55 0 0,1 105,70" fill="none" stroke="#e2e8f0" stroke-width="10"
+                                        stroke-linecap="round" />
+                                    <path id="gauge-arc-mq135" d="M15,70 A55,55 0 0,1 105,70" fill="none"
+                                        stroke="url(#grad-mq135)" stroke-width="10" stroke-linecap="round"
+                                        stroke-dasharray="172.8" stroke-dashoffset="107" />
+                                    <defs>
+                                        <linearGradient id="grad-mq135" x1="0%" y1="0%" x2="100%" y2="0%">
+                                            <stop offset="0%" style="stop-color:#22c55e" />
+                                            <stop offset="60%" style="stop-color:#f59e0b" />
+                                            <stop offset="100%" style="stop-color:#ef4444" />
+                                        </linearGradient>
+                                    </defs>
+                                </svg>
+                                <div class="gauge-center-val"><span id="gauge-val-mq135" class="g-val">180</span><span
+                                        class="g-unit">ADC</span></div>
+                            </div>
+                            <div class="gauge-status-bar">
+                                <span class="g-range-label">0</span>
+                                <div class="g-range-track">
+                                    <div class="g-range-fill" id="gauge-fill-mq135" style="width:51%"></div>
+                                </div>
+                                <span class="g-range-label">2500</span>
+                            </div>
+                            <div class="gauge-meta"><span id="gauge-status-mq135" class="gm-badge safe">SAFE AIR</span>
+                            </div>
+                        </div>
+                        <!-- Temperature Gauge -->
+                        <div class="gauge-module">
+                            <div class="gauge-label"><i class="fa-solid fa-temperature-half"></i> TEMPERATURE</div>
+                            <div class="gauge-wrap">
+                                <svg viewBox="0 0 120 120" class="arc-gauge">
+                                    <path d="M15,70 A55,55 0 0,1 105,70" fill="none" stroke="#e2e8f0" stroke-width="10"
+                                        stroke-linecap="round" />
+                                    <path id="gauge-arc-temp" d="M15,70 A55,55 0 0,1 105,70" fill="none"
+                                        stroke="url(#grad-temp)" stroke-width="10" stroke-linecap="round"
+                                        stroke-dasharray="172.8" stroke-dashoffset="97" />
+                                    <defs>
+                                        <linearGradient id="grad-temp" x1="0%" y1="0%" x2="100%" y2="0%">
+                                            <stop offset="0%" style="stop-color:#3b82f6" />
+                                            <stop offset="60%" style="stop-color:#f59e0b" />
+                                            <stop offset="100%" style="stop-color:#ef4444" />
+                                        </linearGradient>
+                                    </defs>
+                                </svg>
+                                <div class="gauge-center-val"><span id="gauge-val-temp" class="g-val">26.5</span><span
+                                        class="g-unit">°C</span></div>
+                            </div>
+                            <div class="gauge-status-bar">
+                                <span class="g-range-label">0°</span>
+                                <div class="g-range-track">
+                                    <div class="g-range-fill blue" id="gauge-fill-temp" style="width:44%"></div>
+                                </div>
+                                <span class="g-range-label">60°</span>
+                            </div>
+                            <div class="gauge-meta"><span id="gauge-status-temp" class="gm-badge safe">NORMAL</span>
+                            </div>
+                        </div>
+                        <!-- Humidity Gauge -->
+                        <div class="gauge-module">
+                            <div class="gauge-label"><i class="fa-solid fa-droplet"></i> HUMIDITY</div>
+                            <div class="gauge-wrap">
+                                <svg viewBox="0 0 120 120" class="arc-gauge">
+                                    <path d="M15,70 A55,55 0 0,1 105,70" fill="none" stroke="#e2e8f0" stroke-width="10"
+                                        stroke-linecap="round" />
+                                    <path id="gauge-arc-hum" d="M15,70 A55,55 0 0,1 105,70" fill="none"
+                                        stroke="url(#grad-hum)" stroke-width="10" stroke-linecap="round"
+                                        stroke-dasharray="172.8" stroke-dashoffset="83" />
+                                    <defs>
+                                        <linearGradient id="grad-hum" x1="0%" y1="0%" x2="100%" y2="0%">
+                                            <stop offset="0%" style="stop-color:#22c55e" />
+                                            <stop offset="60%" style="stop-color:#3b82f6" />
+                                            <stop offset="100%" style="stop-color:#7c3aed" />
+                                        </linearGradient>
+                                    </defs>
+                                </svg>
+                                <div class="gauge-center-val"><span id="gauge-val-hum" class="g-val">52</span><span
+                                        class="g-unit">% RH</span></div>
+                            </div>
+                            <div class="gauge-status-bar">
+                                <span class="g-range-label">0%</span>
+                                <div class="g-range-track">
+                                    <div class="g-range-fill blue" id="gauge-fill-hum" style="width:52%"></div>
+                                </div>
+                                <span class="g-range-label">100%</span>
+                            </div>
+                            <div class="gauge-meta"><span id="gauge-status-hum" class="gm-badge safe">STABLE</span>
+                            </div>
+                        </div>
+                        <!-- Radar Chart -->
+                        <div class="gauge-module gauge-wide">
+                            <div class="gauge-label"><i class="fa-solid fa-chart-line"></i> MULTI-SENSOR RADAR OVERVIEW
+                            </div>
+                            <div style="height:240px; position:relative;"><canvas id="chart-sensor-radar"></canvas>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: AI RISK ANALYSIS -->
+            <div class="tab-pane" id="pane-ai-risk">
+                <div class="section-card">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-brain"></i> AI RISK ANALYSIS</h3><span class="badge badge-tech">Random
+                            Forest ML — 96.4% Accuracy</span>
+                    </div>
+                    <div class="result-output-row">
+                        <span class="ro-item"><i class="fa-solid fa-bullseye text-success"></i> Accuracy:
+                            <strong>96.4%</strong></span>
+                        <span class="ro-item"><i class="fa-solid fa-layer-group"></i> Trees: <strong>100 Decision
+                                Trees</strong></span>
+                        <span class="ro-item"><i class="fa-solid fa-tag"></i> Classes: <strong>NORMAL | WARNING |
+                                CRITICAL</strong></span>
+                        <span class="ro-item"><i class="fa-solid fa-chart-bar"></i> Output: <strong
+                                id="ro-ai-class">NORMAL (98%)</strong></span>
+                    </div>
+                    <div class="ai-architecture-details">
+                        <div class="model-meta-grid">
+                            <div class="m-card">
+                                <h4>Algorithm</h4>
+                                <p>Random Forest Classifier (scikit-learn)</p>
+                            </div>
+                            <div class="m-card">
+                                <h4>Feature Inputs (5)</h4>
+                                <p>MQ2, MQ135, Temperature, Humidity, Flame</p>
+                            </div>
+                            <div class="m-card">
+                                <h4>Output Classes</h4>
+                                <p>NORMAL (0) / WARNING (1) / CRITICAL (2)</p>
+                            </div>
+                            <div class="m-card">
+                                <h4>Validation Accuracy</h4>
+                                <p>96.4% on test dataset</p>
+                            </div>
+                        </div>
+                        <div class="feature-importance-box">
+                            <h4>Feature Importance Weights:</h4>
+                            <div class="f-bar-wrap"><span>MQ135 Toxic Gas (35%)</span>
+                                <div class="f-bar">
+                                    <div style="width:35%"></div>
+                                </div>
+                            </div>
+                            <div class="f-bar-wrap"><span>MQ2 Combustible Gas (28%)</span>
+                                <div class="f-bar">
+                                    <div style="width:28%"></div>
+                                </div>
+                            </div>
+                            <div class="f-bar-wrap"><span>Humidity Variation (20%)</span>
+                                <div class="f-bar">
+                                    <div style="width:20%"></div>
+                                </div>
+                            </div>
+                            <div class="f-bar-wrap"><span>Flame Sensor (12%)</span>
+                                <div class="f-bar">
+                                    <div style="width:12%"></div>
+                                </div>
+                            </div>
+                            <div class="f-bar-wrap"><span>Temperature (5%)</span>
+                                <div class="f-bar">
+                                    <div style="width:5%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 5: GAS MONITORING -->
+            <div class="tab-pane" id="pane-gas-monitoring">
+                <div class="section-card">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-wind"></i> MQ2 &amp; MQ135 Dual-Sensor Analytics</h3>
+                    </div>
+                    <div class="result-output-row">
+                        <span class="ro-item"><i class="fa-solid fa-smog"></i> MQ2: <strong id="ro-gas-mq2">220</strong>
+                            ADC (Threshold: 2500)</span>
+                        <span class="ro-item"><i class="fa-solid fa-wind"></i> MQ135: <strong
+                                id="ro-gas-mq135">180</strong> ADC (Threshold: 2000)</span>
+                        <span class="ro-item"><i class="fa-solid fa-triangle-exclamation text-warning"></i> Status:
+                            <strong id="ro-gas-status">NORMAL — No Leak</strong></span>
+                    </div>
+                    <div style="height:380px;"><canvas id="chart-gas-full" height="340"></canvas></div>
+                </div>
+            </div>
+
+            <!-- TAB 6: EMERGENCY SERVICES -->
+            <div class="tab-pane" id="pane-emergency-services">
+                <div class="section-card">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-truck-medical"></i> Emergency Response Dispatch Log</h3>
+                        <span class="badge badge-info">Private deployment config</span>
+                    </div>
+                    <div class="result-output-row">
+                        <span class="ro-item"><i class="fa-solid fa-shield-check text-success"></i> Alert recipients are configured privately for this deployment.</span>
+                        <span class="ro-item">Automatic dispatch on CRITICAL</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Recipient</th>
+                                    <th>Contact</th>
+                                    <th>Channel</th>
+                                    <th>Status</th>
+                                    <th>Last Triggered</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Emergency response contacts</td>
+                                    <td>Configured locally</td>
+                                    <td>Email / SMS</td>
+                                    <td><span class="badge badge-info">Deployment configuration</span></td>
+                                    <td id="table-time-police">--</td>
+                                    <td><button class="btn btn-sm" onclick="triggerTestAlert('Emergency response')">Test</button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 7: ALERT HISTORY -->
+            <div class="tab-pane" id="pane-alert-history">
+                <div class="section-card">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-clock-rotate-left"></i> ALERT HISTORY LOG</h3>
+                        <div class="filter-controls">
+                            <select id="alert-level-filter" onchange="filterAlertHistory()">
+                                <option value="ALL">All Risk Levels</option>
+                                <option value="NORMAL">NORMAL</option>
+                                <option value="WARNING">WARNING</option>
+                                <option value="CRITICAL">CRITICAL</option>
+                            </select>
+                            <input type="date" id="alert-date-filter" onchange="filterAlertHistory()">
+                        </div>
+                    </div>
+                    <div class="result-output-row">
+                        <span class="ro-item"><i class="fa-solid fa-circle-exclamation text-danger"></i> Total Alerts:
+                            <strong id="ro-alert-count">0</strong></span>
+                        <span class="ro-item"><i class="fa-solid fa-triangle-exclamation text-warning"></i> Last Risk:
+                            <strong id="ro-last-risk">—</strong></span>
+                        <span class="ro-item"><i class="fa-solid fa-clock"></i> Last Time: <strong
+                                id="ro-last-alert-time">—</strong></span>
+                        <span class="ro-item"><i class="fa-solid fa-paper-plane text-success"></i> Dispatch: <strong>Configured per deployment</strong></span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table" id="alert-history-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Time</th>
+                                    <th>Risk</th>
+                                    <th>MQ2</th>
+                                    <th>MQ135</th>
+                                    <th>Temp</th>
+                                    <th>Humidity</th>
+                                    <th>Flame</th>
+                                    <th>Confidence</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="alert-history-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 8: SETTINGS -->
+            <div class="tab-pane" id="pane-settings">
+                <div class="section-card">
+                    <div class="card-header">
+                        <h3><i class="fa-solid fa-sliders"></i> Firebase &amp; Backend API Settings</h3>
+                    </div>
+                    <div class="result-output-row">
+                        <span class="ro-item"><i class="fa-solid fa-server text-primary"></i> HTTP API:
+                            <strong id="api-url-display">http://localhost:5001/sensor-data</strong></span>
+                        <span class="ro-item"><i class="fa-solid fa-network-wired text-info"></i> Protocol:
+                            <strong>HTTP REST (GET/POST)</strong></span>
+                        <span class="ro-item"><i class="fa-solid fa-clock-rotate-left"></i> Interval: <strong>2
+                                seconds</strong></span>
+                        <span class="ro-item"><i class="fa-solid fa-circle-check text-success"></i> Status:
+                            <strong id="settings-status-indicator">Connected</strong></span>
+                    </div>
+                    <div class="settings-form-grid">
+                        <div class="form-group"><label>Flask REST API Endpoint:</label><input type="text"
+                                id="setting-api-url" value="http://localhost:5001/sensor-data" class="form-control">
+                        </div>
+                        <div class="form-group"><label>Firebase Realtime DB URL:</label><input type="text"
+                                id="setting-firebase-url" value="https://gas-leak-detection-default-rtdb.firebaseio.com"
+                                class="form-control"></div>
+                        <div class="form-group"><label>Sensor Sampling Interval (seconds):</label><input type="number"
+                                id="setting-interval" value="2" min="1" max="10" class="form-control"></div>
+                        <button class="btn btn-primary" onclick="saveSettings()">Save Configuration</button>
+                    </div>
+                </div>
+            </div>
+
+            <footer class="academic-footer">
+                <div class="footer-content">
+                    <p><strong>Industrial IoT &amp; AI Platform</strong> | IoT- and AI-Enabled Multi-Tier Industrial Gas Leak
+                        Detection and Automated Community Emergency Alert System</p>
+                    <p>Alert recipients are configured privately per deployment.</p>
+                </div>
+            </footer>
+        </main>
+    </div>
+    <style>
+        .tab-pane { display: none; }
+        .tab-pane.active { display: block; }
+    </style>
+    <script src="../firebase/firebase-config.js?v=2"></script>
+    <script src="script.js?v=5"></script>
+</body>
+
+</html>
